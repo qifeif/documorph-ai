@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DocuMorph AI 产品立项</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{--bg:#ffffff;--bg-soft:#f7f7f8;--border:#e6e6e6;--grid:rgba(17,17,17,.035);--text:#111111;--text-2:#6b7280;--text-meta:#b3b3b3;--accent:#00e75e;--accent-dark:#00b94c;--warn:#d93025;--hairline:rgba(17,17,17,.05);--radius:8px;--sidebar-w:256px;--font-display:'Space Grotesk','Inter','Noto Sans SC',sans-serif;--font-body:'Inter','Noto Sans SC','PingFang SC',sans-serif;--font-mono:'JetBrains Mono',monospace;}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0d0d0d;
+  font-family:var(--font-body);-webkit-font-smoothing:antialiased;color:var(--text)}
+.mono{font-family:var(--font-mono)}
+
+/* 进度条 */
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:50;transition:width .35s ease}
+
+/* 舞台 */
+.stage{position:fixed;top:50%;left:50%;width:1920px;height:1080px;
+  transform:translate(-50%,-50%) scale(var(--scale,1));transform-origin:center center;background:var(--bg);overflow:hidden}
+.stage::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px);background-size:64px 64px}.stage::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cpath d='M128 121v14M121 128h14' stroke='%23111111' stroke-opacity='0.14' stroke-width='1'/%3E%3C/svg%3E");background-size:256px 256px}
+.frame.right{position:absolute;top:0;bottom:0;right:0;width:18px;z-index:2;pointer-events:none;border-left:1px solid var(--border);
+  background:repeating-linear-gradient(45deg,var(--hairline) 0 1px,transparent 1px 7px)}
+
+/* 侧边栏 */
+.sidebar{position:absolute;left:0;top:0;bottom:0;width:var(--sidebar-w);background:var(--bg);z-index:5;display:flex;flex-direction:column}
+.brand{height:128px;display:flex;align-items:center;gap:12px;padding:0 26px;flex-shrink:0}
+.brand-mark{display:block;flex-shrink:0}
+.brand-word{font-weight:700;font-size:20px;letter-spacing:-.01em;line-height:1.1}
+.brand-word i{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--text-meta);letter-spacing:.18em;
+  font-family:var(--font-mono)}
+.toc{flex:1;padding:6px 14px 20px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.toc-item{font-size:13px;line-height:1.3;padding:7px 10px;border-radius:7px;color:var(--text-2);cursor:pointer;
+  text-decoration:none;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc-item.ch{font-weight:600;color:var(--text)}
+.toc-item.sub{padding-left:20px;font-size:12.5px}
+.toc-item:hover{background:var(--bg-soft)}
+.toc-item.active{color:var(--accent-dark)}
+.toc-item.active::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle}
+
+/* 幻灯片 */
+.slide{position:absolute;inset:0;z-index:1;opacity:0;pointer-events:none;
+  transform:translateX(var(--dx,0));transition:opacity .4s ease,transform .4s ease}
+.slide.active{opacity:1;pointer-events:auto;transform:translateX(0)}
+.slide-head{position:absolute;left:calc(var(--sidebar-w) + 96px);right:120px;top:88px;display:flex;justify-content:space-between;align-items:center}
+.slide-main{position:absolute;left:calc(var(--sidebar-w) + 96px);right:120px;top:184px;bottom:150px;display:flex;flex-direction:column}
+.slide-foot{position:absolute;left:calc(var(--sidebar-w) + 96px);bottom:80px;display:flex;align-items:center;gap:14px;
+  font-family:var(--font-mono);font-size:14px;color:var(--text-meta)}
+.slide-foot i{font-style:normal;color:var(--border)}
+
+.eyebrow{font-family:var(--font-mono);font-size:15px;letter-spacing:.16em;color:var(--text-2);text-transform:uppercase;display:inline-flex;align-items:center}
+.eyebrow .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:12px}
+.eyebrow.big{font-size:18px}
+.page-tag{font-family:var(--font-mono);font-size:14px;color:var(--text-meta);letter-spacing:.08em}
+
+.display{font-family:var(--font-display);font-size:72px;font-weight:700;line-height:1.08;letter-spacing:-.02em;margin-bottom:48px;max-width:1320px}
+
+/* 正文 */
+.prose{max-width:1240px}
+.prose p{font-size:28px;line-height:1.7;color:var(--text);margin-bottom:22px}
+.prose .muted{color:var(--text-meta)}
+
+/* 卡片 */
+.cards{display:grid;gap:28px;align-content:start}
+.cards.c2{grid-template-columns:repeat(2,1fr)}
+.cards.c3{grid-template-columns:repeat(3,1fr)}
+.cards.tight{margin-top:36px;gap:20px}
+.card{position:relative;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:34px 32px}
+.card::before{content:'';position:absolute;left:0;top:24px;bottom:24px;width:3px;background:var(--accent);border-radius:2px}
+.card-no{font-family:var(--font-mono);font-size:14px;color:var(--accent-dark);letter-spacing:.1em}
+.card h3{font-size:30px;font-weight:700;margin:12px 0 14px;line-height:1.25}
+.card p{font-size:21px;line-height:1.6;color:var(--text-2)}
+.cards.tight .card{padding:26px 26px}
+.cards.tight .card h3{font-size:25px}
+.cards.tight .card p{font-size:18px}
+
+/* 时间线 */
+.timeline{list-style:none;display:flex;flex-direction:column;gap:20px;max-width:1320px}
+.timeline li{display:grid;grid-template-columns:88px 220px 1fr;align-items:center;gap:28px;
+  background:var(--bg-soft);border:1px solid var(--border);border-radius:var(--radius);padding:26px 32px}
+.t-idx{font-family:var(--font-mono);font-size:34px;font-weight:600;color:var(--accent-dark)}
+.t-phase{font-size:26px;font-weight:700}
+.t-detail{font-size:24px;color:var(--text-2);line-height:1.5}
+
+/* 议程 */
+.agenda{list-style:none;display:flex;flex-direction:column;max-width:1320px}
+.agenda li{display:flex;align-items:center;gap:28px;padding:24px 4px;border-bottom:1px solid var(--border)}
+.agenda li:last-child{border-bottom:none}
+.ag-no{font-family:var(--font-mono);font-size:24px;color:var(--accent-dark);width:48px;flex-shrink:0}
+.ag-text{font-size:30px;font-weight:600}
+.ag-line{flex:1;height:1px;background:repeating-linear-gradient(to right,var(--border) 0 6px,transparent 6px 12px)}
+
+/* 封面 */
+.slide.cover .cover-inner{position:absolute;left:calc(var(--sidebar-w) + 120px);right:160px;top:50%;transform:translateY(-50%)}
+.cover-title{font-family:var(--font-display);font-size:104px;font-weight:700;line-height:1.04;letter-spacing:-.03em;margin:26px 0 30px;max-width:1300px}
+.cover-sub{font-size:32px;line-height:1.55;color:var(--text-2);max-width:1100px;min-height:50px}
+.cover-sub .cursor{display:inline-block;width:3px;height:1em;background:var(--accent);margin-left:4px;vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.cover-meta{display:flex;gap:40px;margin-top:54px;font-family:var(--font-mono);font-size:18px;color:var(--text-meta)}
+.cover-meta b{color:var(--accent-dark);font-weight:600}
+.cover-watermark{position:absolute;right:90px;bottom:60px;font-family:var(--font-mono);font-size:220px;font-weight:700;
+  color:var(--text);opacity:.03;letter-spacing:.05em;pointer-events:none;user-select:none}
+
+/* HUD 右下读数 + 翻页 */
+.hud{position:absolute;right:48px;bottom:40px;z-index:6;display:flex;align-items:center;gap:22px;
+  font-family:var(--font-mono);font-size:13px;color:var(--text-meta)}
+.hud .readout{display:flex;gap:14px}
+.hud .nav{display:flex;gap:8px}
+.hud button{width:38px;height:38px;border:1px solid var(--border);background:var(--bg);border-radius:var(--radius);cursor:pointer;
+  font-size:18px;color:var(--text);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.hud button:hover{background:var(--bg-soft);border-color:var(--accent)}
+.hud .count b{color:var(--text)}
+
+@media (max-width:520px){
+  .cover-title{font-size:88px}
+}
+
+/* 打印 / 导出 PDF：每页一张幻灯片 */
+@media print{
+  @page{margin:14mm}
+  html,body{overflow:visible;background:#fff;height:auto}
+  .progress,.hud,.frame.right,.stage::before,.stage::after,.cover-watermark{display:none!important}
+  .stage{position:static;transform:none;width:auto;height:auto}
+  .sidebar{display:none}
+  .slide{position:relative;inset:auto;opacity:1!important;transform:none!important;page-break-after:always;padding:0 0 40px}
+  .slide-head,.slide-main,.slide-foot,.slide.cover .cover-inner{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;margin-bottom:24px}
+  .slide-main{min-height:auto}
+  .display{font-size:40px;margin-bottom:24px}
+  .cover-title{font-size:54px}
+  .cover-sub{font-size:22px}
+  .prose p{font-size:18px}
+  .card h3{font-size:20px}.card p{font-size:15px}
+  .t-phase{font-size:18px}.t-detail{font-size:15px}.t-idx{font-size:24px}
+  .ag-text{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="stage" id="stage">
+  <div class="frame right"></div>
+  <aside class="sidebar">
+    <div class="brand">
+<svg class="brand-mark" width="40" height="40" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="48" height="48" rx="11" fill="url(#dm_g)"/>
+  <path d="M14 13h12c6.6 0 11 4.4 11 11s-4.4 11-11 11H14V13z" fill="#fff" fill-opacity="0.92"/>
+  <path d="M22 18.5l2.1 4.4 4.4 2.1-4.4 2.1L22 31.5l-2.1-4.4-4.4-2.1 4.4-2.1L22 18.5z" fill="var(--accent)"/>
+  <defs><linearGradient id="dm_g" x1="24" y1="0" x2="24" y2="48" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#333"/><stop offset="1" stop-color="#161616"/></linearGradient></defs>
+</svg><span class="brand-word">DocuMorph<i>AI · DECK</i></span></div>
+    <nav class="toc">
+      <a class="toc-item ch" data-idx="1">内容概览</a>
+      <a class="toc-item ch" data-idx="2">需求背景与待解决的核心问题</a>
+      <a class="toc-item ch" data-idx="3">用户洞察与机会判断</a>
+      <a class="toc-item ch" data-idx="4">核心亮点</a>
+      <a class="toc-item ch" data-idx="5">产品方案与功能结构</a>
+      <a class="toc-item ch" data-idx="6">执行路径</a>
+      <a class="toc-item ch" data-idx="7">价值总结与下一步规划</a>
+    </nav>
+  </aside>
+
+  
+  <section class="slide cover">
+    <div class="cover-inner">
+      <span class="eyebrow big"><i class="dot"></i>产品立项 · 技术蓝图</span>
+      <h1 class="cover-title">DocuMorph AI 产品立项</h1>
+      <p class="cover-sub">DocuMorph AI 是一个面向知识工作者的文档重构发布工具，帮助用户把粗糙的笔记、文档一键转化为可展示的汇报网页。</p>
+      <div class="cover-meta">
+        <span><b>4</b> 章节</span>
+        <span><b>297</b> 字</span>
+        <span>2026-07-05 08:42</span>
+      </div>
+    </div>
+    <div class="cover-watermark">DECK</div>
+  </section>
+
+  <section class="slide">
+    
+    <div class="slide-head">
+      <span class="eyebrow"><i class="dot"></i>01 · AGENDA</span>
+      <span class="page-tag">DocuMorph AI</span>
+    </div>
+    <div class="slide-main">
+      <h2 class="display">内容概览</h2>
+      <ol class="agenda">
+      <li><span class="ag-no">01</span><span class="ag-text">背景与问题</span><span class="ag-line"></span></li>
+      <li><span class="ag-no">02</span><span class="ag-text">目标用户</span><span class="ag-line"></span></li>
+      <li><span class="ag-no">03</span><span class="ag-text">核心方案</span><span class="ag-line"></span></li>
+      <li><span class="ag-no">04</span><span class="ag-text">价值与下一步</span><span class="ag-line"></span></li></ol>
+    </div>
+    
+    <div class="slide-foot">
+      <span>产品立项</span><i>/</i>
+      <span>技术蓝图</span><i>/</i>
+      <span>2026-07-05 08:42</span>
+    </div>
+  </section>
+
+  <section class="slide">
+    
+    <div class="slide-head">
+      <span class="eyebrow"><i class="dot"></i>02 · BACKGROUND</span>
+      <span class="page-tag">DocuMorph AI</span>
+    </div>
+    <div class="slide-main">
+      <h2 class="display">需求背景与待解决的核心问题</h2>
+      <div class="prose"><p>知识工作者每天都在产出大量文档，但把它们整理成可对外汇报的形式非常耗时。现有工具要么太重，要么需要专业设计能力。</p><p>整理排版耗时，平均一次汇报准备 2-3 小时 - 缺乏统一视觉规范，输出质量参差不齐 - Markdown / Word / PDF 之间来回转换繁琐</p></div>
+      
+    </div>
+    
+    <div class="slide-foot">
+      <span>产品立项</span><i>/</i>
+      <span>技术蓝图</span><i>/</i>
+      <span>2026-07-05 08:42</span>
+    </div>
+  </section>
+
+  <section class="slide">
+    
+    <div class="slide-head">
+      <span class="eyebrow"><i class="dot"></i>03 · INSIGHTS</span>
+      <span class="page-tag">DocuMorph AI</span>
+    </div>
+    <div class="slide-main">
+      <h2 class="display">用户洞察与机会判断</h2>
+      <div class="cards c2">
+      <div class="card">
+        <span class="card-no">01</span>
+        <h3>洞察 1</h3>
+        <p>整理排版耗时，平均一次汇报准备 2-3 小时</p>
+      </div>
+      <div class="card">
+        <span class="card-no">02</span>
+        <h3>洞察 2</h3>
+        <p>缺乏统一视觉规范，输出质量参差不齐</p>
+      </div>
+      <div class="card">
+        <span class="card-no">03</span>
+        <h3>洞察 3</h3>
+        <p>Markdown / Word / PDF 之间来回转换繁琐</p>
+      </div>
+      <div class="card">
+        <span class="card-no">04</span>
+        <h3>洞察 4</h3>
+        <p>学生：课程作业、答辩展示</p>
+      </div></div>
+    </div>
+    
+    <div class="slide-foot">
+      <span>产品立项</span><i>/</i>
+      <span>技术蓝图</span><i>/</i>
+      <span>2026-07-05 08:42</span>
+    </div>
+  </section>
+
+  <section class="slide">
+    
+    <div class="slide-head">
+      <span class="eyebrow"><i class="dot"></i>04 · HIGHLIGHTS</span>
+      <span class="page-tag">DocuMorph AI</span>
+    </div>
+    <div class="slide-main">
+      <h2 class="display">核心亮点</h2>
+      <div class="cards c3">
+      <div class="card">
+        <span class="card-no">01</span>
+        <h3>背景与问题</h3>
+        <p>知识工作者每天都在产出大量文档，但把它们整理成可对外汇报的形式非常耗时</p>
+      </div>
+      <div class="card">
+        <span class="card-no">02</span>
+        <h3>目标用户</h3>
+        <p>学生：课程作业、答辩展示 - 创业者：路演与对外介绍 - 产品经理：立项与评审 - 老师：课程讲义</p>
+      </div>
+      <div class="card">
+        <span class="card-no">03</span>
+        <h3>核心方案</h3>
+        <p>输入文档后，系统自动解析结构，重新设计为响应式汇报网页，并支持导出 PDF 与 HTML</p>
+      </div></div>
+    </div>
+    
+    <div class="slide-foot">
+      <span>产品立项</span><i>/</i>
+      <span>技术蓝图</span><i>/</i>
+      <span>2026-07-05 08:42</span>
+    </div>
+  </section>
+
+  <section class="slide">
+    
+    <div class="slide-head">
+      <span class="eyebrow"><i class="dot"></i>05 · SOLUTION</span>
+      <span class="page-tag">DocuMorph AI</span>
+    </div>
+    <div class="slide-main">
+      <h2 class="display">产品方案与功能结构</h2>
+      <div class="cards c2">
+      <div class="card">
+        <span class="card-no">01</span>
+        <h3>目标用户</h3>
+        <p>学生：课程作业、答辩展示 - 创业者：路演与对外介绍 - 产品经理：立项与评审 - 老师：课程讲义</p>
+      </div>
+      <div class="card">
+        <span class="card-no">02</span>
+        <h3>核心方案</h3>
+        <p>输入文档后，系统自动解析结构，重新设计为响应式汇报网页，并支持导出 PDF 与 HTML</p>
+      </div></div>
+    </div>
+    
+    <div class="slide-foot">
+      <span>产品立项</span><i>/</i>
+      <span>技术蓝图</span><i>/</i>
+      <span>2026-07-05 08:42</span>
+    </div>
+  </section>
+
+  <section class="slide">
+    
+    <div class="slide-head">
+      <span class="eyebrow"><i class="dot"></i>06 · ROADMAP</span>
+      <span class="page-tag">DocuMorph AI</span>
+    </div>
+    <div class="slide-main">
+      <h2 class="display">执行路径</h2>
+      <ol class="timeline">
+      <li>
+        <span class="t-idx">01</span>
+        <span class="t-phase">阶段 1</span>
+        <span class="t-detail">背景与问题</span>
+      </li>
+      <li>
+        <span class="t-idx">02</span>
+        <span class="t-phase">阶段 2</span>
+        <span class="t-detail">目标用户</span>
+      </li>
+      <li>
+        <span class="t-idx">03</span>
+        <span class="t-phase">阶段 3</span>
+        <span class="t-detail">核心方案</span>
+      </li>
+      <li>
+        <span class="t-idx">04</span>
+        <span class="t-phase">阶段 4</span>
+        <span class="t-detail">价值与下一步</span>
+      </li></ol>
+    </div>
+    
+    <div class="slide-foot">
+      <span>产品立项</span><i>/</i>
+      <span>技术蓝图</span><i>/</i>
+      <span>2026-07-05 08:42</span>
+    </div>
+  </section>
+
+  <section class="slide">
+    
+    <div class="slide-head">
+      <span class="eyebrow"><i class="dot"></i>07 · CONCLUSION</span>
+      <span class="page-tag">DocuMorph AI</span>
+    </div>
+    <div class="slide-main">
+      <h2 class="display">价值总结与下一步规划</h2>
+      <div class="prose"><p>第一版聚焦“文档 → 汇报网页 / PDF”，跑通核心闭环后，再接入真实模型能力，提升解析与文案质量。</p></div>
+      <div class="cards c3 tight">
+        <div class="card"><span class="card-no">01</span>
+          <h3>下一步 1</h3><p>整理排版耗时，平均一次汇报准备 2-3 小时</p></div>
+        <div class="card"><span class="card-no">02</span>
+          <h3>下一步 2</h3><p>缺乏统一视觉规范，输出质量参差不齐</p></div>
+        <div class="card"><span class="card-no">03</span>
+          <h3>下一步 3</h3><p>Markdown / Word / PDF 之间来回转换繁琐</p></div></div>
+    </div>
+    
+    <div class="slide-foot">
+      <span>产品立项</span><i>/</i>
+      <span>技术蓝图</span><i>/</i>
+      <span>2026-07-05 08:42</span>
+    </div>
+  </section>
+
+  <div class="hud">
+    <div class="readout">
+      <span>x<b id="mx">0000</b></span><span>y<b id="my">0000</b></span>
+      <span id="fps">60</span>fps
+    </div>
+    <div class="count"><b id="current">1</b>/<span id="total">1</span></div>
+    <div class="nav">
+      <button id="prev" aria-label="上一页">‹</button>
+      <button id="next" aria-label="下一页">›</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var SW=1920,SH=1080;
+function scaleStage(){var s=document.getElementById('stage');var k=Math.min(innerWidth/SW,innerHeight/SH);s.style.setProperty('--scale',k)}
+addEventListener('resize',scaleStage);scaleStage();
+
+var slides=document.querySelectorAll('.slide'),toc=document.querySelectorAll('.toc-item'),total=slides.length,current=0;
+document.getElementById('total').textContent=total;
+
+function show(i){
+  var prev=current;current=Math.max(0,Math.min(total-1,i));
+  var dir=current>=prev?1:-1;
+  slides[prev].style.setProperty('--dx',(-dir*24)+'px');
+  slides[current].style.setProperty('--dx',(dir*24)+'px');
+  void slides[current].offsetWidth;
+  slides.forEach(function(s,j){s.classList.toggle('active',j===current)});
+  var best=-1;toc.forEach(function(a){var v=+a.dataset.idx;if(v<=current&&v>best)best=v});
+  toc.forEach(function(a){a.classList.toggle('active',+a.dataset.idx===best)});
+  document.getElementById('current').textContent=current+1;
+  document.getElementById('progress').style.width=((current+1)/total*100)+'%';
+}
+document.getElementById('next').addEventListener('click',function(e){e.stopPropagation();this.blur();show(current+1)});
+document.getElementById('prev').addEventListener('click',function(e){e.stopPropagation();this.blur();show(current-1)});
+toc.forEach(function(a){a.addEventListener('click',function(){show(+a.dataset.idx)})});
+addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();show(current+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();show(current-1)}
+  else if(e.key==='Home')show(0);else if(e.key==='End')show(total-1)
+});
+show(0);
+
+// 右下坐标读数
+var mx=document.getElementById('mx'),my=document.getElementById('my');
+addEventListener('mousemove',function(e){
+  var r=document.getElementById('stage').getBoundingClientRect(),sc=r.width/SW;
+  var x=Math.max(0,Math.min(SW,Math.round((e.clientX-r.left)/sc)));
+  var y=Math.max(0,Math.min(SH,Math.round((e.clientY-r.top)/sc)));
+  mx.textContent=String(x).padStart(4,'0');my.textContent=String(y).padStart(4,'0');
+});
+// fps
+var fe=document.getElementById('fps'),fl=performance.now(),ff=0;
+(function loop(now){requestAnimationFrame(loop);ff++;if(now-fl>=500){fe.textContent=Math.round(ff*1000/(now-fl));ff=0;fl=now}})(performance.now());
+
+// 封面副标题打字机
+(function(){
+  var el=slides[0]&&slides[0].querySelector('.cover-sub');if(!el)return;
+  var txt=el.textContent.trim();el.textContent='';
+  var tn=document.createTextNode(''),cur=document.createElement('span');cur.className='cursor';el.append(tn,cur);
+  var i=0,del=false;
+  (function tick(){
+    if(!del){tn.textContent=txt.slice(0,++i);if(i>=txt.length){del=true;return setTimeout(tick,2600)}}
+    else{tn.textContent=txt.slice(0,--i);if(i<=0){del=false;return setTimeout(tick,500)}}
+    setTimeout(tick,del?22:42);
+  })();
+})();
+</script>
+</body>
+</html>
